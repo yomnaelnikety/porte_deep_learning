@@ -1,0 +1,10 @@
+{
+  "model": "gru_h128_2layers",
+  "selected_by": "early-stop loss; validation used only for comparison",
+  "config_file": "results/deep/selected_gru.json",
+  "predictions_file": "results/deep/test_predictions_gru_h128_2layers.csv",
+  "predictions_sha256": "1068dcacbea040a1cad29cb20cc57115c3cf5a769a50f4b5aaaf7ea73bbb3ddd",
+  "log_loss": 1.4778159134628348,
+  "n": 900,
+  "note": "Scored once on the 900 test prefixes; the checkpoint was trained on the 4,160 fitting machines only."
+}

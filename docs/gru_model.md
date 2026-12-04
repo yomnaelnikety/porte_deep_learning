@@ -72,9 +72,44 @@ uses this path for the three-model comparison. To compare a newly trained
 LightGBM, replace `--other` with its validation prediction file using the same
 shared protocol.
 
-Test prediction and scoring remain a separate step after the team has chosen
-its final model. Use the same `--out` and `--models` roots as training with
-`predict`, then pass the resulting test prediction CSV to the scoring command.
+**Final test predictions and score (GRU `gru_h128_2layers`)**
+
+The reported test score is in `results/final_test_score_gru_h128_2layers.json`. It was
+computed once from `results/deep/test_predictions_gru_h128_2layers.csv` (SHA-256 in the JSON
+file). No new test evaluation is needed.
+
+Option A: the original checkpoint is in `models/gru_h128_2layers.pt` (committed).
+
+```bash
+export PYTHONPATH="$(pwd)/src"   # or: python -m pip install -e .
+python -m eventflow.train_deep predict --data data/raw --run gru_h128_2layers --out demo_out
+python -c "import pandas as pd,numpy as np;a=pd.read_csv('results/deep/test_predictions_gru_h128_2layers.csv').set_index('sequence_id');b=pd.read_csv('demo_out/test_predictions_gru_h128_2layers.csv').set_index('sequence_id').loc[a.index];print('max abs diff',np.abs(a.values-b.values).max())"
+```
+
+Expect a maximum absolute difference below about 1e-6 (measured 2.2e-7 on a Mac). The file
+hash can differ between machines because of tiny floating-point differences, so compare the
+values, not the hash.
+
+Option B: recreate the checkpoint (about 5 minutes on CPU). The selected model is the default
+configuration with `layers: 2` (identical to `results/deep/selected_gru.json`).
+
+```bash
+python -m eventflow.train_deep train --data data/raw --results results --run gru_h128_2layers \
+  --config '{"layers": 2}' \
+  --out results/reproduction/final_gru --models models/reproduction/final_gru
+
+python -m eventflow.train_deep predict --data data/raw --run gru_h128_2layers \
+  --out results/reproduction/final_gru --models models/reproduction/final_gru
+```
+
+Check `results/reproduction/final_gru/runs/gru_h128_2layers/metrics.json`: validation log loss
+about 1.4522, temperature about 1.010, best epoch 18. Small differences in the last decimals
+are expected across hardware and PyTorch versions.
+
+Do not rescore a recreated model and do not replace the reported score: the committed score
+belongs to the original checkpoint. Always pass `--run gru_h128_2layers` to `predict`; without
+it the run is taken from a newly generated `selected_gru.json`, which could name a different
+configuration.
 
 ## Design and why
 

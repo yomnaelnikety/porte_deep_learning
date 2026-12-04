@@ -1,3 +1,7 @@
-# Checkpoints and smoke-test outputs stay local (they are large and can be regenerated).
 *
 !.gitignore
+!gru_h128_2layers.pt
+!transformer/
+transformer/*
+!transformer/transformer_h128.pt
+!transformer/generator_event_only.pt
