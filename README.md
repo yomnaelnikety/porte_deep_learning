@@ -125,9 +125,12 @@ recreate them with the fresh-training commands in the Transformer guide.
 The named GRU score file records the model, configuration path, prediction path,
 and prediction-file SHA-256. Preserve it as the record of the original evaluation.
 A rerun may produce small numerical differences across hardware. No additional
-model selection should be based on the official test result. The generic scoring
-command still writes `final_test_score.json`; it does not update the named GRU
-record automatically.
+model selection should be based on the official test result. The scoring command
+writes `final_test_score_<name>.json` under `--out`. With `--predictions`, the name
+comes from the prediction filename after removing the `test_predictions_` prefix;
+without it, the name is `classical`. Scoring the same named predictions again in
+the original output directory would overwrite the recorded score file. No new
+test evaluation is needed to reproduce predictions or compare their values.
 
 ## Results and analysis files
 
