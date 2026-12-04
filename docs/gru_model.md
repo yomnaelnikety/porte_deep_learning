@@ -13,7 +13,7 @@ Builds on the shared data and evaluation protocol (`docs/shared_protocol.md`) wi
 | `scripts/deep_report_assets.py` | Builds the GRU tables and learning curve for the report. |
 | `report/sections/02b_gru.tex`, `04b_gru_results.tex` | Report text for the model and its results. |
 | `requirements-deep.txt` | PyTorch and pytest. |
-| `models/` | Checkpoints. Not tracked by git (see `models/.gitignore`). |
+| `models/` | Includes the original final GRU checkpoint; other checkpoint availability is controlled by `models/.gitignore`. |
 
 Outputs go to `results/deep/`. That includes `experiments_gru.csv`, which uses the same columns as the classical experiment log, plus `tuning_gru.csv`, `ablations_gru.csv`, `selected_gru.json`, `selected_errors/` and one folder per run under `runs/`.
 
@@ -82,7 +82,8 @@ Option A: the original checkpoint is in `models/gru_h128_2layers.pt` (committed)
 
 ```bash
 export PYTHONPATH="$(pwd)/src"   # or: python -m pip install -e .
-python -m eventflow.train_deep predict --data data/raw --run gru_h128_2layers --out demo_out
+mkdir -p demo_out
+python -m eventflow.train_deep predict --data data/raw --run gru_h128_2layers --models models --out demo_out
 python -c "import pandas as pd,numpy as np;a=pd.read_csv('results/deep/test_predictions_gru_h128_2layers.csv').set_index('sequence_id');b=pd.read_csv('demo_out/test_predictions_gru_h128_2layers.csv').set_index('sequence_id').loc[a.index];print('max abs diff',np.abs(a.values-b.values).max())"
 ```
 

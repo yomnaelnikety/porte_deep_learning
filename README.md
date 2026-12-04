@@ -102,7 +102,7 @@ units and two layers. Its configuration and selection metrics are in
 [the selected-GRU record](results/deep/selected_gru.json). Its calibrated shared-
 validation log loss is **1.4521598768**. The final test evaluation is recorded as
 **1.4778159134628348** on **900 sequences** in
-[the test score](results/final_test_score.json), corresponding to
+[the test score](results/final_test_score_gru_h128_2layers.json), corresponding to
 [the GRU test predictions](results/deep/test_predictions_gru_h128_2layers.csv).
 Validation and test scores describe different data and must be reported separately.
 
@@ -111,19 +111,23 @@ test labels are reserved for final evaluation, not tuning. The event-only
 Transformer remains the model used for the separate generation study; it need
 not be the winning predictive model.
 
-Checkpoints are excluded from version control. The fresh-training commands in
-[the GRU guide](docs/gru_model.md#how-to-run) recreate them. Final prediction must
-use the intended GRU run and the same checkpoint/output locations as its training.
-**Verification status:** the GRU owner has confirmed that the GRU workflow is
-in order. This confirmation is separate from the unit-test and Transformer
-reproduction checks listed below. The current
-`train_deep predict` implementation loads a saved checkpoint; it does not refit
-the model on all training machines.
+The original final GRU checkpoint is included at
+[`models/gru_h128_2layers.pt`](models/gru_h128_2layers.pt). Follow the
+[final-prediction instructions in the GRU guide](docs/gru_model.md#how-to-run)
+to export predictions from it and compare them with the committed prediction CSV
+without reading test labels. The guide also documents how to retrain the fixed
+selected GRU configuration into fresh folders. `train_deep predict` loads a saved
+checkpoint; it does not refit on all training machines.
 
-Final scoring is separate from training and analysis. The scoring command writes
-`final_test_score.json` under its `--out` directory, so repeating it with the
-original output location would replace the recorded score. No additional model
-selection should be based on this test result.
+Transformer checkpoints are not included in this version of the repository;
+recreate them with the fresh-training commands in the Transformer guide.
+
+The named GRU score file records the model, configuration path, prediction path,
+and prediction-file SHA-256. Preserve it as the record of the original evaluation.
+A rerun may produce small numerical differences across hardware. No additional
+model selection should be based on the official test result. The generic scoring
+command still writes `final_test_score.json`; it does not update the named GRU
+record automatically.
 
 ## Results and analysis files
 
@@ -136,7 +140,7 @@ selection should be based on this test result.
 | Three-model validation comparison | [Comparison table](results/transformer/comparison_transformer_h128.csv) | `eventflow.train_transformer compare` with each model's validation predictions |
 | Generator training and diagnostics | [Training log](results/transformer/generator_training/experiments_transformer.csv), [summary](results/transformer/generation/summary.json), [additional diagnostics](results/transformer/generation/supplemental_analysis.json) | Generator training, generation, and analysis commands in the Transformer guide |
 | Transformer figures and rollout examples | [Report assets](results/transformer/report_assets/), [examples](results/transformer/report_assets/representative_examples.json) | `scripts/transformer_report_assets.py` with fresh input/output paths |
-| Final GRU test result | [Predictions](results/deep/test_predictions_gru_h128_2layers.csv), [score](results/final_test_score.json) | Final GRU prediction procedure described above |
+| Final GRU test result | [Predictions](results/deep/test_predictions_gru_h128_2layers.csv), [score](results/final_test_score_gru_h128_2layers.json) | Final GRU prediction procedure described above |
 
 Large intermediate predictions and full rollout arrays need not be present in a
 fresh checkout. Training and generation recreate the files needed for comparison
