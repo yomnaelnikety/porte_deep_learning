@@ -19,31 +19,62 @@ Outputs go to `results/deep/`. That includes `experiments_gru.csv`, which uses t
 
 ## How to run
 
+From the repository root, after creating the virtual environment as described in
+the main README:
+
 ```bash
 source .venv/bin/activate
-python -m pip install -r requirements-deep.txt
-python -m pytest tests -q                      # 9 loader checks, a few seconds
-python -m eventflow.train_deep smoke           # whole pipeline on 340 machines, ~1 min
-python -m eventflow.train_deep tune            # 7 configurations (--quick runs 3)
-python -m eventflow.train_deep ablate          # 7 retrained variants + calibration check
-python -m eventflow.train_deep compare         # GRU vs LightGBM, paired CIs
-python scripts/deep_report_assets.py           # report tables and figure
+python -m pip install -r requirements.txt -r requirements-deep.txt
+python -m pip install -e .
+python -m pytest tests -q
+# Small pipeline check; use an unused smoke checkpoint directory.
+python -m eventflow.train_deep smoke --data .. --results results \
+  --models models/reproduction/gru_smoke
+# Seven configurations; selection uses early-stop loss.
+python -m eventflow.train_deep tune --data .. --results results \
+  --out results/reproduction/deep --models models/reproduction/deep
+python -m eventflow.train_deep ablate --data .. --results results \
+  --out results/reproduction/deep --models models/reproduction/deep
+# Newly trained GRU versus recorded LightGBM predictions.
+python -m eventflow.train_deep compare --data .. --results results \
+  --out results/reproduction/deep --models models/reproduction/deep \
+  --other results/validation_predictions.csv
+python scripts/deep_report_assets.py --deep results/reproduction/deep \
+  --report results/reproduction/gru_report_assets
 ```
 
-Or run all of the above in one go (logs go to `logs_gru/`):
+`--data ..` reads the course CSV files from the parent directory; change this
+argument in every command if they live elsewhere. GRU tuning's selected-model
+analysis also reads test prefix lengths for its supplementary reweighting
+analysis, but does not read test labels. `--results results` retains the shared
+protocol. New results go to `results/reproduction/deep/` and checkpoints to
+`models/reproduction/deep/`; the committed `results/deep/` remains the record of
+the original experiments. Use unused roots for each fresh reproduction. The
+report export also uses a separate directory to preserve the original tables.
 
-```bash
-bash run_gru.sh
-```
+Use these explicit commands for fresh-checkout reproduction. The existing
+`run_gru.sh` uses the original output paths and `--resume`, so it is not a
+fresh-checkout reproduction entry point.
 
-Use `--resume` with `tune` or `ablate` to skip runs that already finished. Use `--device cuda` on a GPU, for example Colab. On a laptop CPU, expect very roughly 3–10 minutes per run.
+Do not use `--resume` on the first run. For a partially completed search, it skips
+completed runs rather than restoring interrupted epochs. Only use it with the
+same paths and configuration when checkpoints, metrics, validation logits and
+predictions from those completed runs are still present. The GRU resume path
+checks metrics only, so it cannot establish that all required artifacts exist.
+If a run was interrupted before completion, use fresh roots and restart.
+Use `--device cuda` on a GPU. `--quick` runs only three tuning configurations and
+is not a reproduction of the full seven-configuration search.
 
-Test set, only once, after the team has chosen its final model:
+The selected GRU validation predictions are written to
+`results/reproduction/deep/selected_errors/validation_predictions.csv`. The
+[Transformer guide](transformer_generation.md#reproducible-experiment-commands)
+uses this path for the three-model comparison. To compare a newly trained
+LightGBM, replace `--other` with its validation prediction file using the same
+shared protocol.
 
-```bash
-python -m eventflow.train_deep predict
-python -m eventflow.run score --predictions results/deep/test_predictions_<run>.csv
-```
+Test prediction and scoring remain a separate step after the team has chosen
+its final model. Use the same `--out` and `--models` roots as training with
+`predict`, then pass the resulting test prediction CSV to the scoring command.
 
 ## Design and why
 

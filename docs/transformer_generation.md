@@ -27,51 +27,95 @@ either test file.
 
 ## Reproducible experiment commands
 
+The committed `results/transformer/` folders record the original experiments;
+checkpoints and some large intermediate files are not included. A fresh checkout
+must train into new directories rather than resume those recorded runs.
+Run the following from the repository root. The two reproduction roots below
+must be unused for a new experiment; choose another pair for a second full run.
+Do not pre-create the `generation/` subdirectory.
+
+`--results results` reads the shared class order, machine partitions, and prefix
+manifests. `--out` writes new experiment results, while `--models` writes new
+checkpoints. Keep the shared protocol unchanged across all models.
+
 ```bash
 # Four predictive configurations; selection uses early-stop loss only.
-python -m eventflow.train_transformer tune --data .. --resume
-# Retrain six controlled variants of the selected configuration.
-python -m eventflow.train_transformer ablate --data .. --resume
-# Shared validation comparison against recorded LightGBM and GRU probabilities.
-python -m eventflow.train_transformer compare
+python -m eventflow.train_transformer tune --data .. --results results \
+  --out results/reproduction/transformer --models models/reproduction/transformer
+# Retrain six controlled variants of the newly selected configuration.
+python -m eventflow.train_transformer ablate --data .. --results results \
+  --out results/reproduction/transformer --models models/reproduction/transformer
 # Separately train a full-context event-only generator.
-python -m eventflow.train_transformer train-generator --data .. \
-  --out results/transformer/generator_training
+python -m eventflow.train_transformer train-generator --data .. --results results \
+  --out results/reproduction/transformer/generator_training \
+  --models models/reproduction/transformer
 # Ten sampled 20-event continuations for every shared held-out rollout prefix.
-python -m eventflow.train_transformer generate --data .. \
-  --checkpoint models/transformer/generator_event_only.pt
+python -m eventflow.train_transformer generate --data .. --results results \
+  --checkpoint models/reproduction/transformer/generator_event_only.pt \
+  --output results/reproduction/transformer/generation
 # Longer-lag structure and exact matches to fitting-machine event windows.
-python -m eventflow.generation_analysis --data ..
-# Tables, diagnostic plot, and deterministic example selection from these outputs.
-python scripts/transformer_report_assets.py
+python -m eventflow.generation_analysis --data .. \
+  --generation results/reproduction/transformer/generation
+# Tables, diagnostic plot, and deterministic examples from the new outputs.
+python scripts/transformer_report_assets.py \
+  --results results/reproduction/transformer \
+  --generation results/reproduction/transformer/generation \
+  --out results/reproduction/transformer/report_assets
 ```
+
+For the three-model comparison, first run the fresh GRU tuning command in
+[gru_model.md](gru_model.md#how-to-run). It creates the selected GRU probabilities
+at the path below. This comparison uses newly trained deep models and the
+**recorded** LightGBM predictions tracked in the repository:
+
+```bash
+python -m eventflow.train_transformer compare --results results \
+  --out results/reproduction/transformer \
+  --other results/validation_predictions.csv \
+  results/reproduction/deep/selected_errors/validation_predictions.csv
+```
+
+To compare against a newly trained LightGBM instead, replace the first `--other`
+path with its validation prediction CSV, produced using the same shared protocol.
+The comparison table is written under `results/reproduction/transformer/`.
 
 Use `--device cuda` for a CUDA GPU, `--device mps` for Apple GPU, or the default
 CPU when CUDA is unavailable. Default CPU threads are four. Training and inference
-batch sizes are 32 to limit attention memory. To run one configuration:
+batch sizes are 32 to limit attention memory. To run one separate configuration:
 
 ```bash
-python -m eventflow.train_transformer train --data .. --run transformer_trial \
+python -m eventflow.train_transformer train --data .. --results results \
+  --out results/reproduction/transformer --models models/reproduction/transformer \
+  --run transformer_trial \
   --config '{"hidden":64,"layers":2,"max_epochs":20,"lr":0.001}'
 ```
 
-Names cannot overwrite existing runs. Resume requires the same configuration
-and a checkpoint; it skips completed runs, not interrupted epochs. Use a new name
-for a new experiment. Keep data and protocol files unchanged when resuming.
-`results/transformer/` contains run configurations, learning histories, logits,
-validation probability CSVs, experiment records, selection and comparisons.
-Checkpoint files under `models/transformer/` also contain fitted preprocessing,
+Names cannot overwrite existing runs. Do not use `--resume` on the first run.
+For a partially completed search, add `--resume` to the same tuning or ablation
+command only when the completed runs still have their matching configurations,
+checkpoints, and prediction/logit files. Resume skips completed runs; it does not
+restore interrupted epochs. If a run stopped before completion, use a new pair
+of reproduction roots and restart the workflow. Keep data and protocol files
+unchanged when resuming. Never delete the recorded results to make training run.
+
+New run configurations, learning histories, validation logits/probabilities,
+experiment records, selection and comparisons go under the specified `--out`.
+Checkpoints under the specified `--models` also contain fitted preprocessing,
 temperature, fitting-machine IDs, and a smoke flag. Only load trusted checkpoints.
+The original results and checkpoints remain at their original locations.
 
 Generation exports `summary.json`, per-sample diagnostics, the evaluated manifest,
 all real/generated event sequences in JSONL, and numeric arrays. The checkpoint's
 SHA-256 identifies the exact model used. `--limit N` produces a clearly counted
 subset for debugging; use all prefixes for the main analysis. Existing generation
-directories are protected from overwriting; pass another `--output` for a new run.
+directories are protected from overwriting; pass another `--output` for a new run
+and use that same path in `--generation` for both downstream analysis commands.
 
-After team model selection, `predict --run NAME --data ..` exports test probabilities
-from a saved fitting-only checkpoint. It does not refit on all training machines
-and does not read labels. Final test scoring remains a separate team decision.
+After team model selection, the `predict` command must use the same `--out` and
+`--models` roots as training (and the appropriate `--data`). It exports test
+probabilities from the selected fitting-only checkpoint, does not refit on all
+training machines, and does not read labels. Final test scoring remains a
+separate team decision.
 
 ## Model and evaluation methodology
 
@@ -198,11 +242,9 @@ Evidence is under `results/transformer/`: `tuning_transformer.csv`,
 `selected_transformer.json`, `comparison_transformer_h128.csv`, run-specific
 histories/predictions, `experiments_transformer.csv`, `execution_manifest.json`
 (source/data hashes and environment), and `verification.json`. Checkpoints are
-local under `models/transformer/`. To reproduce the comparison:
-
-```bash
-python -m eventflow.train_transformer compare
-```
+local under `models/transformer/`. For a fresh reproduction, use the training
+and comparison commands above; the recorded metrics alone do not provide the
+excluded Transformer prediction files required by the comparison.
 
 ## Completed generation study
 

@@ -1,6 +1,6 @@
 # EventFlow · AI2210
 
-Person A's classical pipeline plus the shared data and evaluation setup and the team report source. The team can add its GRU/LSTM and Transformer/TCN as separate modules using the same validation manifest.
+Classical models, GRU/LSTM, and Transformer models share the data and evaluation protocol. The repository also includes event-generation analysis and the team report source.
 
 ## Run on your computer
 
@@ -9,7 +9,7 @@ Use Python 3.11 or 3.12. From this folder:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r requirements-deep.txt
 python -m pip install -e .
 ```
 
@@ -41,6 +41,23 @@ The v2 manifest keeps the original machine assignments and cutoffs. It adds seve
 Feature and cutoff-count ablations hold the selected tree settings and boosting rounds fixed. Removing historical sensor summaries leaves current sensor values in place. Tuning and final prediction exclude the event pair and keep the six individual lags. Only the pair add-back variant restores the pair. Paired 95% percentile intervals use 5,000 machine resamples of the per-cutoff log-loss difference against the same raw full model. Negative differences favor the variant. Each interval is conditional on the fitted models and does not correct for multiple comparisons.
 
 ## Team handoff
+
+For fresh deep-model training, follow the explicit commands in
+[the GRU guide](docs/gru_model.md#how-to-run) and
+[the Transformer guide](docs/transformer_generation.md#reproducible-experiment-commands).
+Committed result folders document the original experiments; excluded checkpoints
+must be recreated. The guides train without `--resume` into unused
+`results/reproduction/deep/` and `results/reproduction/transformer/`, with checkpoints
+under `models/reproduction/`. Both read the shared protocol from `results/`.
+They use `--data ..` for CSV files in the parent folder; if using `data/raw/` as
+above, replace every `--data ..` with `--data data/raw`.
+
+Run GRU tuning before the Transformer comparison, which needs its new validation
+predictions. The comparison uses recorded LightGBM probabilities by default;
+substitute newly reproduced LightGBM probabilities if available. Generation,
+diagnostics, and report assets use the fresh Transformer paths throughout.
+See the guides for resume limitations and separate output paths for figures.
+
 
 The Transformer and generation pipeline is documented in
 [docs/transformer_generation.md](docs/transformer_generation.md), including commands,
