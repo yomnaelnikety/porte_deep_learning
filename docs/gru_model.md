@@ -134,7 +134,21 @@ configuration.
 
 **Temperature scaling.** We minimize log loss of softmax(z / T) over a single number T on the calibration machines. T > 1 means the network was overconfident. The ranking of the logits is unchanged, so accuracy is unchanged too. Log loss punishes confident mistakes hard, so calibration can matter. For LightGBM, T was 0.995, a negligible change.
 
-**Ablations, one change at a time:** remove time gaps, remove sensors, remove categorical context, use only the last 16 or 64 events, add relative sensors, and remove temperature scaling. We also retrain the same model with a different seed. Bootstrap intervals only capture which validation machines were sampled, not training randomness. The seed row shows how much a retrained network moves on its own. An ablation effect smaller than that is not convincing.
+**Ablations:** remove time gaps, remove sensors, remove categorical context,
+use only the last 16 or 64 events, add relative sensors, and remove temperature
+scaling. Each variant changes one configuration setting, but short-context
+variants also change training sampling, as described below. We also retrain the
+same model with a different seed. Bootstrap intervals capture validation-machine
+sampling variability conditional on the fitted models, not training randomness.
+The additional seed is a sensitivity check; it does not establish a statistical
+significance threshold or reliably estimate variability across training runs.
+
+**Short-context limitation.** Training uses chunks with up to `context + tail`
+inputs, where `tail` is 32, so later targets can see more than the nominal context.
+Evaluation uses the specified context length. These variants also provide fewer
+supervised targets per epoch than full-history training. Consequently, their
+performance differences combine history length and training-sampling changes;
+they do not isolate the effect of history length alone.
 
 **Paired bootstrap.** This is the shared `MachineBootstrap` with the same seed. It resamples whole validation machines 5,000 times, keeping each machine's 8 cutoffs together, and takes the 2.5th and 97.5th percentiles of the mean loss difference.
 
@@ -159,13 +173,13 @@ Ablations (change from the selected GRU; a different seed alone moves it by −0
 
 | Change | Δ log loss |
 | --- | --- |
-| Last 16 events only | **+0.068** (history matters most) |
+| Last 16 events only | **+0.068** (largest loss increase; sampling also changes) |
 | Remove time gaps | +0.008 |
 | Last 64 events only | +0.005 |
 | Remove sensors | +0.004 (interval spans 0) |
 | Remove categorical context | −0.005 |
 | Add machine-relative sensors | +0.0004 |
-| Temperature scaling | no effect, because T = 1.01 and the model was already calibrated |
+| Temperature scaling | negligible change in validation log loss; fitted T ≈ 1.01 |
 
 Weak spots: the rare classes CONTROL_ALERT, PRESSURE_WARNING and ROUTINE_CHECK are never ranked first, and the largest losses come from confident COOLING_FAULT predictions when SENSOR_RESET happened.
 

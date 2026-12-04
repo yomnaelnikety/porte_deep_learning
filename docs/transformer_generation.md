@@ -1,8 +1,7 @@
 # Transformer and event generation
 
-This implementation starts from `origin/deep-model` and shares its encoder,
-machine partitions, class order, training loop, calibration, and validation
-cutoffs. No pretrained weights or external data are used. Raw data remain outside
+The Transformer shares the GRU pipeline's encoder, machine partitions, class
+order, training loop, calibration, and validation cutoffs. No pretrained weights or external data are used. Raw data remain outside
 version control. The commands below reproduce the training and analysis workflow.
 
 ## Setup and quick verification

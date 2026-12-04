@@ -4,10 +4,10 @@ Classical models, GRU/LSTM, and Transformer models share the data and evaluation
 
 ## Run on your computer
 
-Use Python 3.11 or 3.12. From this folder:
+The deep-model workflow has been verified with Python 3.12. Run commands from the repository root:
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt -r requirements-deep.txt
 python -m pip install -e .
@@ -19,11 +19,27 @@ Extract the three original course CSV files directly into `data/raw/`, or pass `
 
 ```bash
 unzip -j ../AI2210_EventFlow_Dataset.zip '*/eventflow_*.csv' -d data/raw
-python -m eventflow.run develop --jobs 4
-python scripts/report_assets.py
+python -m eventflow.run develop --data data/raw --jobs 4 --out results/reproduction/classical
+python scripts/report_assets.py --results results/reproduction/classical \
+  --report results/reproduction/classical_report_assets
 ```
 
-The development command takes several minutes on CPU. It reads only `eventflow_train.csv`. Add `--quick --out quick_results` for a smaller tuning search that leaves the full results intact. Use `python -m eventflow.run prepare` to generate only the shared manifests and class order.
+The development command reads only `eventflow_train.csv`. Use an unused output
+folder for each reproduction: classical development appends experiment-log rows
+and rewrites result files in its output folder. The commands above preserve the
+recorded results and report assets. `--quick` uses a smaller tuning search and is
+not a reproduction of the full experiment. The `prepare` stage generates only
+the shared manifests and class order.
+
+Before training, run the unit tests:
+
+```bash
+python -m pytest tests -q
+```
+
+Keep the environment and project files locally available. If using a cloud-synced
+folder, an environment outside that folder avoids relying on cloud file retrieval
+when importing dependencies.
 
 ## What runs
 
@@ -40,7 +56,7 @@ The v2 manifest keeps the original machine assignments and cutoffs. It adds seve
 
 Feature and cutoff-count ablations hold the selected tree settings and boosting rounds fixed. Removing historical sensor summaries leaves current sensor values in place. Tuning and final prediction exclude the event pair and keep the six individual lags. Only the pair add-back variant restores the pair. Paired 95% percentile intervals use 5,000 machine resamples of the per-cutoff log-loss difference against the same raw full model. Negative differences favor the variant. Each interval is conditional on the fitted models and does not correct for multiple comparisons.
 
-## Team handoff
+## Reproduce the deep models
 
 For fresh deep-model training, follow the explicit commands in
 [the GRU guide](docs/gru_model.md#how-to-run) and
@@ -59,39 +75,83 @@ diagnostics, and report assets use the fresh Transformer paths throughout.
 See the guides for resume limitations and separate output paths for figures.
 
 
-The Transformer and generation pipeline is documented in
-[docs/transformer_generation.md](docs/transformer_generation.md), including commands,
-leakage controls, evaluation methods, and recorded results. Start with
-`python -m eventflow.train_transformer smoke --data ..` after installing both
-requirements files and the package.
-
-Use [docs/shared_protocol.md](docs/shared_protocol.md) to integrate the deep models. Record their experiments in the same schema as `results/experiments.csv`. The classical script appends one row per completed result with a timestamp and run ID. It preserves v1 rows and tags them with their original protocol. The v2 label identifies the shared validation manifest. The first v2 batch included the event pair in its main model, the second excluded it with a 260-round cap, and the third retained the exclusion with a 600-round cap. `results/latest_experiments.csv` is regenerated for the report. Give other models their own log files and combine the tables for the team report. View the generated CSVs in the notebook or a read-only viewer so the exports remain reproducible.
-
-Once the team chooses its final model, use the test prefixes. If the classical model wins, refit it using the fixed cutoffs from both local splits and produce probabilities. The refit uses the chosen round count. It respects the saved feature exclusions and applies the method stored in the selected configuration. Any calibration parameters were fitted on the separate 520-machine calibration set using predictions from the original 4,160-machine tree. Their effect after transfer to the refit has not been measured:
+For an initial execution check with data in `data/raw/`:
 
 ```bash
-python -m eventflow.run predict
-python -m eventflow.run score
+python -m eventflow.train_transformer smoke --data data/raw
 ```
 
-The `predict` stage reads training data and test prefixes. The separate `score` stage accesses the final labels. To score an exported deep model, run `python -m eventflow.run score --predictions path/to/final_predictions.csv`. The official approximate test references are 2.64 uniform, 1.81 previous-event, and 1.75 current-row logistic regression. Compare models directly on the shared validation split and report final test results separately.
+Smoke outputs are not reportable experiments. Follow the guides for full tuning,
+ablations, generator training, sampling, diagnostics, and figures. The original
+predictive comparison uses the same 10,400 validation cutoffs for all three model
+families. See [the shared protocol](docs/shared_protocol.md) for partitions,
+class order, and prediction alignment. GRU analysis additionally reads test-prefix
+lengths for a supplementary length-reweighting analysis, never test labels.
 
-## GitHub and Overleaf
+The classical log retains earlier v1 and v2 experiments. The reported classical
+results use the latest v2 batch (pair-free features, 600-round tuning cap),
+summarized in `results/latest_experiments.csv`. Deep models and the event-only
+generator have separate logs. Use the selected configurations and result tables
+below to identify the reported runs; not every historical log row is a final
+result.
 
-Review the tracked files after staging. The raw data, test labels, model binaries and the local environment are ignored. Keep the source, manifests, report source and experiment results with the project. Enable teaching team access as specified in the brief.
+## Final predictive model and test result
 
-```bash
-git init
-git add .
-git status --short
-git commit -m "Add EventFlow classical pipeline and report skeleton"
-git branch -M main
-git remote add origin YOUR_GITHUB_REPOSITORY_URL
-git push -u origin main
-```
+The team's final predictive model is **`gru_h128_2layers`**, a GRU with 128 hidden
+units and two layers. Its configuration and selection metrics are in
+[the selected-GRU record](results/deep/selected_gru.json). Its calibrated shared-
+validation log loss is **1.4521598768**. The final test evaluation is recorded as
+**1.4778159134628348** on **900 sequences** in
+[the test score](results/final_test_score.json), corresponding to
+[the GRU test predictions](results/deep/test_predictions_gru_h128_2layers.csv).
+Validation and test scores describe different data and must be reported separately.
 
-For an existing team repository, copy the files into a feature branch and open a pull request. For Overleaf, upload the standalone report ZIP using **New Project → Upload Project**, or upload the contents of `report/` with `main.tex` at the project root.
+Model development and selection use training-derived partitions. The official
+test labels are reserved for final evaluation, not tuning. The event-only
+Transformer remains the model used for the separate generation study; it need
+not be the winning predictive model.
 
-The optional notebook uses a Jupyter kernel from the same environment. Install JupyterLab separately if needed.
+Checkpoints are excluded from version control. The fresh-training commands in
+[the GRU guide](docs/gru_model.md#how-to-run) recreate them. Final prediction must
+use the intended GRU run and the same checkpoint/output locations as its training.
+**Verification status:** the GRU owner has confirmed that the GRU workflow is
+in order. This confirmation is separate from the unit-test and Transformer
+reproduction checks listed below. The current
+`train_deep predict` implementation loads a saved checkpoint; it does not refit
+the model on all training machines.
 
-Course baseline attribution: AI2210 teaching team's EventFlow baseline notebook. Follow the course policy on AI assistance and disclose assistance where required.
+Final scoring is separate from training and analysis. The scoring command writes
+`final_test_score.json` under its `--out` directory, so repeating it with the
+original output location would replace the recorded score. No additional model
+selection should be based on this test result.
+
+## Results and analysis files
+
+| Evidence | Recorded files | Reproduction entry point |
+| --- | --- | --- |
+| Shared protocol | [Protocol](docs/shared_protocol.md), [classes](results/classes.json), [prefixes](results/prefix_manifest.csv), [inner split](results/classical_inner_split.csv) | `eventflow.run prepare` |
+| Classical experiments and ablations | [Full log](results/experiments.csv), [latest batch](results/latest_experiments.csv), [ablations](results/ablations.csv) | `eventflow.run develop`; `scripts/report_assets.py` |
+| GRU search, ablations, and errors | [Log](results/deep/experiments_gru.csv), [tuning](results/deep/tuning_gru.csv), [ablations](results/deep/ablations_gru.csv), [error analysis](results/deep/selected_errors/) | [GRU guide](docs/gru_model.md#how-to-run); `scripts/deep_report_assets.py` |
+| Transformer search and ablations | [Log](results/transformer/experiments_transformer.csv), [tuning](results/transformer/tuning_transformer.csv), [ablations](results/transformer/ablations_transformer_h128.csv) | [Transformer guide](docs/transformer_generation.md#reproducible-experiment-commands) |
+| Three-model validation comparison | [Comparison table](results/transformer/comparison_transformer_h128.csv) | `eventflow.train_transformer compare` with each model's validation predictions |
+| Generator training and diagnostics | [Training log](results/transformer/generator_training/experiments_transformer.csv), [summary](results/transformer/generation/summary.json), [additional diagnostics](results/transformer/generation/supplemental_analysis.json) | Generator training, generation, and analysis commands in the Transformer guide |
+| Transformer figures and rollout examples | [Report assets](results/transformer/report_assets/), [examples](results/transformer/report_assets/representative_examples.json) | `scripts/transformer_report_assets.py` with fresh input/output paths |
+| Final GRU test result | [Predictions](results/deep/test_predictions_gru_h128_2layers.csv), [score](results/final_test_score.json) | Final GRU prediction procedure described above |
+
+Large intermediate predictions and full rollout arrays need not be present in a
+fresh checkout. Training and generation recreate the files needed for comparison
+and downstream analysis. Summary tables alone cannot replace those inputs.
+
+## Verification status
+
+- All 23 unit tests passed on an export of the committed files at `25fb375`, using
+  the Python 3.12 local environment.
+- Transformer tuning, ablations, event-only generator training, sampling, and
+  analysis were rerun in a separate local working copy. Displayed predictive and
+  generation metrics matched the recorded results at the reported precision.
+
+## Report and submission
+
+The report source is [report/main.tex](report/main.tex); see
+[report instructions](report/README.md). For Overleaf, upload the contents of
+`report/` with `main.tex` at the project root, together with the final report assets.
