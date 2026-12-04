@@ -61,8 +61,9 @@ Feature and cutoff-count ablations hold the selected tree settings and boosting 
 For fresh deep-model training, follow the explicit commands in
 [the GRU guide](docs/gru_model.md#how-to-run) and
 [the Transformer guide](docs/transformer_generation.md#reproducible-experiment-commands).
-Committed result folders document the original experiments; excluded checkpoints
-must be recreated. The guides train without `--resume` into unused
+Committed result folders document the original experiments. The final GRU,
+selected Transformer, and event-only generator checkpoints are included; other
+tuning and ablation checkpoints must be recreated for full reproduction. The guides train without `--resume` into unused
 `results/reproduction/deep/` and `results/reproduction/transformer/`, with checkpoints
 under `models/reproduction/`. Both read the shared protocol from `results/`.
 They use `--data ..` for CSV files in the parent folder; if using `data/raw/` as
@@ -119,8 +120,12 @@ without reading test labels. The guide also documents how to retrain the fixed
 selected GRU configuration into fresh folders. `train_deep predict` loads a saved
 checkpoint; it does not refit on all training machines.
 
-Transformer checkpoints are not included in this version of the repository;
-recreate them with the fresh-training commands in the Transformer guide.
+The original selected Transformer and event-only generator checkpoints are included
+at `models/transformer/transformer_h128.pt` and
+`models/transformer/generator_event_only.pt`. The selected Transformer's validation
+predictions and the original `rollouts.jsonl` and `rollouts.npz` are also included.
+See [using the recorded Transformer artifacts](docs/transformer_generation.md#use-the-recorded-artifacts-without-retraining)
+for analysis without retraining. GRU remains the final predictive model.
 
 The named GRU score file records the model, configuration path, prediction path,
 and prediction-file SHA-256. Preserve it as the record of the original evaluation.
@@ -145,9 +150,10 @@ test evaluation is needed to reproduce predictions or compare their values.
 | Transformer figures and rollout examples | [Report assets](results/transformer/report_assets/), [examples](results/transformer/report_assets/representative_examples.json) | `scripts/transformer_report_assets.py` with fresh input/output paths |
 | Final GRU test result | [Predictions](results/deep/test_predictions_gru_h128_2layers.csv), [score](results/final_test_score_gru_h128_2layers.json) | Final GRU prediction procedure described above |
 
-Large intermediate predictions and full rollout arrays need not be present in a
-fresh checkout. Training and generation recreate the files needed for comparison
-and downstream analysis. Summary tables alone cannot replace those inputs.
+The selected Transformer validation predictions and full original rollout files
+are available in a fresh checkout. Prediction/logit files for the other Transformer
+tuning runs and ablations are not included; the full training commands recreate
+them. Summary tables alone cannot replace these inputs when recomputing ablations.
 
 ## Verification status
 

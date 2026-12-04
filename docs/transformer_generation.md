@@ -24,11 +24,60 @@ training outputs and sampled continuations go under ignored `models/transformer/
 They verify execution, not competitive performance. The smoke command never reads
 either test file.
 
+## Use the recorded artifacts without retraining
+
+The repository includes these original artifacts:
+
+- `models/transformer/transformer_h128.pt`: selected predictive Transformer.
+- `models/transformer/generator_event_only.pt`: event-only generator; its SHA-256
+  matches the recorded `results/transformer/generation/summary.json`.
+- `results/transformer/runs/transformer_h128/validation_predictions.csv`: 10,400
+  shared validation predictions, reproducing log loss 1.4748333066533474.
+- `results/transformer/generation/rollouts.jsonl` and `rollouts.npz`: original
+  continuations for 1,300 prefixes, ten samples per prefix, and 20 events per sample.
+
+After installing the dependencies, recompute the original three-model comparison:
+
+```bash
+python -m eventflow.train_transformer compare --results results \
+  --out results/transformer --run transformer_h128 \
+  --other results/validation_predictions.csv \
+  results/deep/selected_errors/validation_predictions.csv
+```
+
+This rewrites `results/transformer/comparison_transformer_h128.csv` from the
+recorded probabilities; it does not train or read test labels.
+
+To rebuild figures and examples from the included rollouts into a separate folder:
+
+```bash
+python scripts/transformer_report_assets.py \
+  --results results/transformer --generation results/transformer/generation \
+  --out results/reproduction/recorded_transformer_assets
+```
+
+To sample again using the original generator, choose an unused generation output
+folder and use that same folder for the subsequent diagnostics:
+
+```bash
+python -m eventflow.train_transformer generate --data .. --results results \
+  --checkpoint models/transformer/generator_event_only.pt \
+  --output results/reproduction/recorded_generator --samples 10 --seed 2210
+python -m eventflow.generation_analysis --data .. \
+  --generation results/reproduction/recorded_generator
+```
+
+These commands use the course CSVs in the parent folder; substitute your data
+location as needed. Only load trusted checkpoint files. Full retraining remains
+available in the next section; none of these steps changes the final GRU selection.
+
 ## Reproducible experiment commands
 
-The committed `results/transformer/` folders record the original experiments;
-checkpoints and some large intermediate files are not included. A fresh checkout
-must train into new directories rather than resume those recorded runs.
+The committed `results/transformer/` folders record the original experiments.
+The selected predictive checkpoint, generator checkpoint, selected-model validation
+predictions, and original rollout files are included. Other tuning and ablation
+checkpoints and prediction/logit files are not included. To repeat the full search
+and ablations, train into fresh directories rather than resume the recorded runs.
 Run the following from the repository root. The two reproduction roots below
 must be unused for a new experiment; choose another pair for a second full run.
 Do not pre-create the `generation/` subdirectory.
@@ -241,9 +290,9 @@ Evidence is under `results/transformer/`: `tuning_transformer.csv`,
 `selected_transformer.json`, `comparison_transformer_h128.csv`, run-specific
 histories/predictions, `experiments_transformer.csv`, `execution_manifest.json`
 (source/data hashes and environment), and `verification.json`. Checkpoints are
-local under `models/transformer/`. For a fresh reproduction, use the training
-and comparison commands above; the recorded metrics alone do not provide the
-excluded Transformer prediction files required by the comparison.
+included under `models/transformer/` for the selected predictor and event-only
+generator. The selected predictor's validation CSV is included; other tuning and
+ablation prediction files must be regenerated with the full training commands.
 
 ## Completed generation study
 
