@@ -1,0 +1,335 @@
+AI-USE DECLARATION AND CONTRIBUTION LOG
+Team Porte | AI2210 | EventFlow: Temporal Event Prediction
+
+DECLARATION
+We used AI tools as development and learning assistants. Assistance included
+code suggestions and implementation support, debugging, technical
+explanations,
+evaluation guidance, Git commands and documentation. We remain responsible
+for
+our submitted work and for accurately representing our individual
+contributions.
+
+READING THIS LOG
+Stages are used instead of dates. Queries are readable paraphrases, not verbatim transcripts. File paths are relative to the
+repository
+root. Affected work identifies relevant implementation, documentation or
+output
+files; it does not imply that AI authored every line or that one member owns
+all work in a shared file. 
+
+========================================================================
+WALAE LAAMOUM
+========================================================================
+Student ID: 25011177
+Tool/model: Claude
+Contribution scope: Classical models, feature engineering and the shared
+data/evaluation protocol.
+
+1. DATA PREPARATION
+Stage: Data preparation
+Query: "How can I split by sequence_id so that prefixes from the same
+machine cannot appear in training and validation?"
+Assistance: Explanations and code suggestions for machine-level splitting,
+prefix construction and leakage prevention.
+Affected work:
+  - src/eventflow/data.py
+  - docs/shared_protocol.md
+  - results/prefix_manifest.csv
+  - results/classical_inner_split.csv
+What I did with it: I adapted the suggestions to the shared protocol and
+used them to review how examples and prediction targets were constructed.
+How I checked it: I checked that machine roles were disjoint, that targets
+followed their prefixes and that test labels were excluded from development.
+
+2. FEATURE ENGINEERING AND DEBUGGING
+Stage: Feature engineering and debugging
+Query: "Why do these rolling features contain missing values, and how can I
+calculate event counts and sensor trends without future information?"
+Assistance: Debugging and implementation suggestions for lagged events,
+recent counts, elapsed-time features, sensor summaries and missing-value
+handling.
+Affected work:
+  - src/eventflow/features.py
+  - src/eventflow/eda.py
+  - src/eventflow/run.py
+What I did with it: I used relevant suggestions to refine the feature
+pipeline and investigated errors before rerunning the classical models.
+How I checked it: I inspected feature values for example prefixes, checked
+that they used only available history and compared feature groups through
+ablations.
+
+3. CLASSICAL-MODEL EVALUATION
+Stage: Classical-model evaluation
+Query: "Why can accuracy improve while log loss becomes worse, and how
+should I interpret a paired bootstrap interval?"
+Assistance: Explanations and code assistance concerning probability scoring,
+calibration, model comparison and uncertainty.
+Affected work:
+  - src/eventflow/analysis.py
+  - src/eventflow/run.py
+  - results/ablations.csv
+  - results/validation_predictions.csv
+What I did with it: I used the explanations to interpret model probabilities
+and the effects of removing feature groups.
+How I checked it: I checked the saved probabilities and class order against
+the evaluation code and reviewed the recorded losses and machine-level
+bootstrap comparisons.
+
+4. DOCUMENTATION AND COLLABORATION
+Stage: Documentation and collaboration
+Query: "How do I explain the preprocessing choices clearly and commit only
+the files for this change?"
+Assistance: Suggestions for reproduction instructions, technical
+explanations and Git commands for reviewing and sharing changes.
+Affected work:
+  - README.md
+  - docs/shared_protocol.md
+  - report/sections/01_data.tex
+  - report/sections/02_models.tex
+  - report/sections/03_evaluation.tex
+What I did with it: I adapted the wording to the implemented pipeline and
+used Git guidance to inspect the intended changes before sharing them.
+How I checked it: I compared the documentation with the code and saved
+results, and reviewed git status and diffs to confirm the files included.
+
+========================================================================
+ELDANA ASHIROVA
+========================================================================
+Student ID: 25011108
+Tool/model: Claude
+Contribution scope: GRU/LSTM models, recurrent-model evaluation and final
+GRU checkpoint delivery.
+
+1. SEQUENCE LOADING AND MODEL DEVELOPMENT
+Stage: Sequence loading and model development
+Query: "How do I align next-event labels with padded sequences and select
+the last real timestep for a GRU prediction?"
+Assistance: Explanations, implementation suggestions and debugging support
+for sequence tensors, padding, ignored targets and recurrent layers.
+Affected work:
+  - src/eventflow/seq_data.py
+  - src/eventflow/deep_models.py
+  - src/eventflow/train_deep.py
+  - tests/test_seq_data.py
+What I did with it: I adapted the suggestions to the common sequence loader
+and reviewed the connection between input positions and target labels.
+How I checked it: I inspected tensor shapes and example labels, ran loader
+checks and used a smoke run to check the training and prediction workflow.
+
+2. TRAINING AND TUNING
+Stage: Training and tuning
+Query: "Training loss is decreasing but early-stopping loss is increasing.
+How should I investigate learning rate, dropout and model size?"
+Assistance: Guidance and code suggestions for training configuration, early
+stopping, learning-rate scheduling, checkpoint selection and temperature
+scaling.
+Affected work:
+  - src/eventflow/train_deep.py
+  - results/deep/tuning_gru.csv
+What I did with it: I used the assistance to structure tuning and interpret
+training behaviour while keeping model selection separate from final test
+evaluation.
+How I checked it: I reviewed training logs and selected checkpoints using
+the stated early-stopping criterion, then checked the saved validation
+results.
+
+3. COMPARISON AND ERROR ANALYSIS
+Stage: Comparison and error analysis
+Query: "How do I compare GRU and LightGBM on identical validation examples
+and explain which classes are difficult?"
+Assistance: Assistance with prediction alignment, paired comparisons,
+ablations and interpretation of class-level and history-length errors.
+Affected work:
+  - src/eventflow/train_deep.py
+  - src/eventflow/analysis.py
+  - scripts/deep_report_assets.py
+  - results/deep/selected_errors/validation_predictions.csv
+  - results/deep/selected_errors/errors_by_class.csv
+What I did with it: I used the suggestions to organize comparative
+evaluation and explain the strengths and limitations of the recurrent model.
+How I checked it: I checked example identifiers and class ordering across
+predictions and compared the interpretation with saved errors and
+uncertainty estimates.
+
+4. FINAL EVALUATION AND REPRODUCIBILITY
+Stage: Final evaluation and reproducibility
+Query: "How can another person load the selected GRU checkpoint and
+reproduce predictions without repeating model selection?"
+Assistance: Guidance for checkpoint delivery, prediction commands, score
+filenames, dependency instructions and Git file selection.
+Affected work:
+  - docs/gru_model.md
+  - run_gru.sh
+  - models/.gitignore
+  - models/gru_h128_2layers.pt
+  - src/eventflow/run.py
+  - results/final_test_score_gru_h128_2layers.json
+What I did with it: I used the assistance to document the selected model and
+package its checkpoint and final evaluation artifacts.
+How I checked it: I checked checkpoint loading, prediction shape and
+probability validity, and reviewed the documented commands against the saved
+final score.
+
+========================================================================
+YOMNA ELNIKETY
+========================================================================
+Student ID: 25011181
+Tool/model: Claude
+Contribution scope: Transformer development, generation analysis, repository
+documentation and private study preparation.
+
+1. TRANSFORMER IMPLEMENTATION
+Stage: Transformer implementation
+Query: "How should I start with transformer implementation? Can you give me a step by step progress tracker so the project can be finished in 3 days."
+Assistance: Assistance with understanding how to implement a transformer and different versions
+and its integration with the shared training pipeline, together with
+explanations of attention and sequence modelling.
+Affected work:
+  - src/eventflow/transformer.py
+  - src/eventflow/train_transformer.py
+  - src/eventflow/train_deep.py
+  - tests/test_transformer.py
+What I did with it: I used the assistance in developing the Transformer
+contribution and asked follow-up questions to understand the implementation.
+The assistance included debugging and content explanation.
+How I checked it: I reviewed suggestions for implementation, ran smoke-run output and model-training results and
+discussed implementation and performance issues as they arose.
+
+2. TUNING AND COMPARISON
+Stage: Tuning and comparison
+Query: "Can we improve the Transformer to beat the GRU, or should we keep
+these results? Which version should we retain?"
+Assistance: Suggestions and implementation assistance for tuning, ablations,
+optional extensions and shared-validation comparisons.
+Affected work:
+  - src/eventflow/train_transformer.py
+  - src/eventflow/transformer.py
+  - scripts/transformer_report_assets.py
+  - docs/transformer_generation.md
+What I did with it: I used the discussion to compare alternatives and
+requested that optional extensions be separated from the original
+Transformer contribution.
+How I checked it: I reviewed the reported experiment results and the
+differences between candidate versions before deciding which work to retain.
+
+3. ENVIRONMENT AND EXECUTION DEBUGGING
+Stage: Environment and execution debugging
+Query: "Why does Python report No module named eventflow, and why are
+imports and the smoke check taking so long?"
+Assistance: Troubleshooting advice for installation, virtual environments,
+editable package installation, local file paths and execution outside
+OneDrive.
+Affected work:
+  - pyproject.toml
+  - requirements.txt
+  - requirements-deep.txt
+  - README.md
+  - src/eventflow/train_transformer.py
+What I did with it: I copied the project to a Desktop working location, set
+up a separate environment and ran the advised commands locally. These files
+were relevant to the troubleshooting; not every file required an edit.
+How I checked it: I checked successful import and installation output,
+completed the smoke workflow and subsequently ran full generator training
+and generation.
+
+4. GENERATION AND DIAGNOSTICS
+Stage: Generation and diagnostics
+Query: "Training and generation have finished. What should I do next, and
+how should I interpret the generation metrics?"
+Assistance: Implementation assistance and explanations for autoregressive
+sampling, event-frequency and n-gram comparisons, diversity, duplication and
+diagnostic limitations.
+Affected work:
+  - src/eventflow/generate.py
+  - src/eventflow/generation_analysis.py
+  - scripts/transformer_report_assets.py
+  - tests/test_generation_analysis.py
+  - docs/transformer_generation.md
+What I did with it: I ran the event-only generator and produced ten
+continuations for each of 1,300 prefixes, with a horizon of 20 events, and
+used the explanations to interpret the summaries.
+How I checked it: I checked the completion output for 13,000 generated
+sequences and the diagnostic values. I distinguished sampling variability
+from confidence intervals and did not treat n-gram agreement as proof of
+long-range realism.
+
+5. GIT AND TEAM COLLABORATION
+Stage: Git and team collaboration
+Query: "Which files should I commit, why was my push rejected, and how do I
+incorporate my teammate's changes without losing mine?"
+Assistance: Guidance on commit scope, branches, authentication, stash,
+fetch, rebase, push and pull-request diffs.
+Affected work:
+  - src/eventflow/train_deep.py
+  - src/eventflow/transformer.py
+  - README.md
+  - docs/gru_model.md
+  - docs/transformer_generation.md
+What I did with it: I requested file lists and terminal commands and carried
+out the later documented Git workflow myself. I also requested that earlier
+local commits be undone while preserving the files. The listed files
+identify changes discussed, not a claim that Git guidance altered their
+contents.
+How I checked it: I reviewed and shared git status, logs, diffs and command
+output to check branch state, selected files and integration of remote
+changes.
+
+6. REPRODUCIBILITY AND REPOSITORY REVIEW
+Stage: Reproducibility and repository review
+Query: "What is missing against the brief, and which files should I commit
+for the fresh-start reproduction fix?"
+Assistance: Repository-review checklists and documentation edits covering
+fresh output directories, checkpoint dependencies, artifact locations and
+final-model evaluation.
+Affected work:
+  - README.md
+  - docs/gru_model.md
+  - docs/transformer_generation.md
+What I did with it: I reviewed and edited the instructions, coordinated with
+the GRU owner and committed selected documentation changes through the
+manual workflow.
+How I checked it: I checked diffs and command output and ran the
+Transformer/generator workflow. This does not claim that I independently
+reproduced every teammate's pipeline.
+
+7. LEARNING AND EXAMINATION PREPARATION
+Stage: Learning and examination preparation
+Query: "Create an in-depth guide for the whole project, with visuals and
+practice questions and answers after each section."
+Assistance: Explanations and a private printable study guide covering the
+project from foundational concepts through evaluation and generation.
+Affected work:
+  - src/eventflow/data.py
+  - src/eventflow/deep_models.py
+  - src/eventflow/transformer.py
+  - src/eventflow/generate.py
+  - docs/shared_protocol.md
+  - docs/gru_model.md
+  - docs/transformer_generation.md
+What I did with it: I requested the guide for personal preparation. These
+repository files informed the explanations; the guide itself was saved
+outside the repository as EventFlow_Complete_Study_Guide.pdf.
+How I checked it: The assistant checked the guide against inspected project
+code and results and verified its layout. My own study and factual review
+remain separate from those assistant checks.
+
+8. DISCLOSURE PREPARATION
+Stage: Disclosure preparation
+Query: "Create a polished AI-use declaration with project stages based on prompts provided"
+Assistance: Drafting and formatting assistance for this team AI-use declaration.
+Affected work:
+  - ai_use_declaration.txt
+What I did with it: I requested a completed model example to help each
+member prepare an accurate individual disclosure. The output is
+ai_use_declaration.txt.
+How I checked it: I reviewed the wording with the team before preparing
+the actual declaration; teammate use and verification statements have been confirmed by team members.
+
+========================================================================
+RESPONSIBILITY AND REVIEW
+========================================================================
+Each member is responsible for their confirmation of their own entries, including the
+tool used, the assistance retained and checks actually completed. Shared
+file
+references do not transfer responsibility for another person's work.
