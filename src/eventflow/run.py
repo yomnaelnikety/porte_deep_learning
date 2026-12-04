@@ -1,6 +1,7 @@
 """Run Person A experiments and export shared evaluation artifacts."""
 
 import argparse
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -234,7 +235,8 @@ def main():
 
     if args.stage == "score":
         classes = json.loads((args.out / "classes.json").read_text())
-        pred = pd.read_csv(args.predictions or args.out / "test_predictions.csv")
+        pred_path = args.predictions or args.out / "test_predictions.csv"
+        pred = pd.read_csv(pred_path)
         labels = pd.read_csv(args.data / "eventflow_test_labels.csv")
         merged = labels.merge(pred, on="sequence_id", how="outer", validate="one_to_one",
                               indicator=True)
@@ -242,8 +244,12 @@ def main():
             raise ValueError("Prediction IDs must match the label file exactly")
         loss = multiclass_loss(merged.next_event, merged[[PROB_PREFIX+c for c in classes]], classes)
         print(f"Final test log loss: {loss:.6f}")
-        (args.out / "final_test_score.json").write_text(json.dumps(
-            {"log_loss": loss, "n": len(merged)}, indent=2))
+        name = (Path(pred_path).stem.removeprefix("test_predictions_")
+                if args.predictions else "classical")
+        (args.out / f"final_test_score_{name}.json").write_text(json.dumps({
+            "model": name, "predictions_file": str(pred_path),
+            "predictions_sha256": hashlib.sha256(Path(pred_path).read_bytes()).hexdigest(),
+            "log_loss": loss, "n": len(merged)}, indent=2))
         return
 
     events = load_events(args.data / "eventflow_train.csv")

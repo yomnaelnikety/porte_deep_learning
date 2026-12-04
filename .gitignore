@@ -13,3 +13,5 @@ data/raw/*
 *.fdb_latexmk
 report/main.pdf
 quick_results/
+
+results/reproduction/

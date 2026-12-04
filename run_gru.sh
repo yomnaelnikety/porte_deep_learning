@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# WARNING: not a fresh-checkout reproduction script. It uses the original output paths and
+# --resume, so on a fresh clone it skips all training. Use the commands in docs/gru_model.md.
 
 set -o pipefail
 
