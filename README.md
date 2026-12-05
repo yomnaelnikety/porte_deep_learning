@@ -58,7 +58,8 @@ Feature and cutoff-count ablations hold the selected tree settings and boosting 
 
 ## Reproduce the deep models
 
-For fresh deep-model training, follow the explicit commands in
+`run_gru.sh` reproduces only the final GRU. Tuning, ablations and the
+Transformer/generation study are separate: follow the explicit commands in
 [the GRU guide](docs/gru_model.md#how-to-run) and
 [the Transformer guide](docs/transformer_generation.md#reproducible-experiment-commands).
 Committed result folders document the original experiments. The final GRU,
@@ -113,12 +114,30 @@ Transformer remains the model used for the separate generation study; it need
 not be the winning predictive model.
 
 The original final GRU checkpoint is included at
-[`models/gru_h128_2layers.pt`](models/gru_h128_2layers.pt). Follow the
-[final-prediction instructions in the GRU guide](docs/gru_model.md#how-to-run)
-to export predictions from it and compare them with the committed prediction CSV
-without reading test labels. The guide also documents how to retrain the fixed
-selected GRU configuration into fresh folders. `train_deep predict` loads a saved
-checkpoint; it does not refit on all training machines.
+[`models/gru_h128_2layers.pt`](models/gru_h128_2layers.pt). After installing both
+`requirements.txt` and `requirements-deep.txt`, run from the repository root:
+
+```bash
+bash run_gru.sh
+# Optional: retrain the fixed selected configuration, without test scoring.
+MODE=retrain bash run_gru.sh
+# If the CSVs are in the parent folder:
+DATA=.. bash run_gru.sh
+```
+
+The default mode runs all unit tests, predicts with the committed checkpoint,
+checks 900 unique IDs and 14 valid class probabilities, compares against the
+recorded predictions (maximum absolute difference at most `1e-5`), and verifies
+the recorded test score. It needs test events and labels in `data/raw/`;
+retraining needs train and test events, but does not read test labels.
+Each invocation creates a unique directory under `results/reproduction/`;
+retraining also reserves a fresh directory under `models/reproduction/`.
+Recorded results are never overwritten. Retraining reports validation-loss and
+prediction differences as informational comparisons, without replacing the
+reported score. `DEVICE` controls training only; prediction uses CPU. `THREADS`
+defaults to 4; `SKIP_TESTS=1` skips tests when deliberately requested.
+See [the GRU guide](docs/gru_model.md#how-to-run) for optional analysis commands.
+`train_deep predict` loads a checkpoint; it does not refit on all training machines.
 
 The original selected Transformer and event-only generator checkpoints are included
 at `models/transformer/transformer_h128.pt` and
@@ -156,6 +175,17 @@ tuning runs and ablations are not included; the full training commands recreate
 them. Summary tables alone cannot replace these inputs when recomputing ablations.
 
 ## Verification status
+
+- The revised `run_gru.sh` was tested on a clean export of committed files at
+  `ab344a2` with only the script, README and GRU-guide edits applied, using the
+  existing local Python 3.12 / PyTorch 2.8.0 environment and separately supplied
+  course data (not a new dependency installation). All 23 unit tests passed.
+  Checkpoint mode reproduced the saved probabilities exactly and test loss
+  `1.4778159135`; a second run without training data also passed and used a
+  different output directory. Invalid probabilities/IDs and invalid modes were
+  rejected in targeted checks. A full CPU retrain completed 22 epochs with
+  validation loss `1.45154678` versus recorded `1.45215988`, exported valid
+  predictions, and did not score test labels. Recorded artifacts were unchanged.
 
 - All 23 unit tests passed on an export of the committed files at `25fb375`, using
   the Python 3.12 local environment.

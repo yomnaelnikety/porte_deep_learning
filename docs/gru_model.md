@@ -19,6 +19,32 @@ Outputs go to `results/deep/`. That includes `experiments_gru.csv`, which uses t
 
 ## How to run
 
+### Final model reproduction
+
+After the README environment setup (including `requirements-deep.txt`), run
+`bash run_gru.sh` from the repository root. It runs all unit tests, exports
+predictions from the committed GRU checkpoint, validates 900 unique IDs and
+14 finite probability columns, compares with the recorded probabilities using
+an absolute tolerance of `1e-5`, and verifies the original test score in a new
+output folder. Investigate an unexpected difference before relaxing tolerance.
+
+Use `DATA=.. bash run_gru.sh` if the course CSVs are in the parent directory.
+Default checkpoint mode needs test events and labels, not the training CSV.
+Use `MODE=retrain bash run_gru.sh` to retrain the explicit fixed configuration;
+this mode needs training and test events but never reads test labels. It reports
+validation-loss differences and validates test probabilities; differences from
+the original model are informational, not an equality test or model-selection
+criterion. It does not rescore or replace the reported test result.
+
+Each invocation reserves unique `results/reproduction/final_gru_*` directories;
+retraining checkpoints go into unique `models/reproduction/final_gru_retrain.*`
+directories. The script prints these paths. `THREADS=4` is the default;
+`DEVICE=auto` controls retraining only because prediction currently uses CPU.
+`SKIP_TESTS=1` explicitly skips unit tests. Unknown modes fail immediately.
+Tuning, ablations, comparisons and report figures are separate optional analyses.
+
+### Optional tuning, ablations and comparisons
+
 From the repository root, after creating the virtual environment as described in
 the main README:
 
@@ -52,9 +78,8 @@ protocol. New results go to `results/reproduction/deep/` and checkpoints to
 the original experiments. Use unused roots for each fresh reproduction. The
 report export also uses a separate directory to preserve the original tables.
 
-Use these explicit commands for fresh-checkout reproduction. The existing
-`run_gru.sh` uses the original output paths and `--resume`, so it is not a
-fresh-checkout reproduction entry point.
+Use these explicit commands to reproduce the full analysis; `run_gru.sh`
+reproduces only the final model.
 
 Do not use `--resume` on the first run. For a partially completed search, it skips
 completed runs rather than restoring interrupted epochs. Only use it with the
@@ -78,39 +103,28 @@ The reported test score is in `results/final_test_score_gru_h128_2layers.json`. 
 computed once from `results/deep/test_predictions_gru_h128_2layers.csv` (SHA-256 in the JSON
 file). No new test evaluation is needed.
 
-Option A: the original checkpoint is in `models/gru_h128_2layers.pt` (committed).
+Option A: `bash run_gru.sh` uses the committed checkpoint, performs strict
+prediction validation and verifies its recorded score in a unique reproduction
+folder. This is verification of an unchanged model, not a new model-selection
+experiment. To export probabilities without reading labels, use the manual
+prediction command below with an unused output directory:
 
 ```bash
-export PYTHONPATH="$(pwd)/src"   # or: python -m pip install -e .
-mkdir -p demo_out
-python -m eventflow.train_deep predict --data data/raw --run gru_h128_2layers --models models --out demo_out
-python -c "import pandas as pd,numpy as np;a=pd.read_csv('results/deep/test_predictions_gru_h128_2layers.csv').set_index('sequence_id');b=pd.read_csv('demo_out/test_predictions_gru_h128_2layers.csv').set_index('sequence_id').loc[a.index];print('max abs diff',np.abs(a.values-b.values).max())"
-```
-
-Expect a maximum absolute difference below about 1e-6 (measured 2.2e-7 on a Mac). The file
-hash can differ between machines because of tiny floating-point differences, so compare the
-values, not the hash.
-
-Option B: recreate the checkpoint (about 5 minutes on CPU). The selected model is the default
-configuration with `layers: 2` (identical to `results/deep/selected_gru.json`).
-
-```bash
-python -m eventflow.train_deep train --data data/raw --results results --run gru_h128_2layers \
-  --config '{"layers": 2}' \
-  --out results/reproduction/final_gru --models models/reproduction/final_gru
-
+mkdir -p results/reproduction
+PRED_OUT=$(mktemp -d results/reproduction/gru_predictions.XXXXXX)
 python -m eventflow.train_deep predict --data data/raw --run gru_h128_2layers \
-  --out results/reproduction/final_gru --models models/reproduction/final_gru
+  --models models --out "$PRED_OUT" --threads 4
 ```
 
-Check `results/reproduction/final_gru/runs/gru_h128_2layers/metrics.json`: validation log loss
-about 1.4522, temperature about 1.010, best epoch 18. Small differences in the last decimals
-are expected across hardware and PyTorch versions.
+A prediction-file hash may differ across machines because of floating-point
+serialization; the script compares aligned numerical values instead.
 
-Do not rescore a recreated model and do not replace the reported score: the committed score
-belongs to the original checkpoint. Always pass `--run gru_h128_2layers` to `predict`; without
-it the run is taken from a newly generated `selected_gru.json`, which could name a different
-configuration.
+Option B: `MODE=retrain bash run_gru.sh` recreates the fixed selected configuration
+and prints its validation comparison. Training time depends on hardware. The
+original validation loss is about 1.4522, temperature about 1.010 and best epoch 18.
+Do not use a recreated model's test predictions to retune the model, rescore it,
+or replace the published score. Always name the intended run explicitly in
+manual prediction commands.
 
 ## Design and why
 
