@@ -1,0 +1,20 @@
+% Source: results/transformer/ablations_transformer_h128.csv.
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Variant & Val. log loss & $\Delta$ vs. full & 95\% CI for $\Delta$ \\
+\midrule
+Full Transformer & 1.4748 & +0.0000 & --- \\
+Remove time gaps & 1.4856 & +0.0108 & $[+0.0060, +0.0153]$ \\
+Remove sensors & 1.4882 & +0.0133 & $[+0.0081, +0.0185]$ \\
+Remove categorical context & 1.4763 & +0.0015 & $[-0.0023, +0.0052]$ \\
+Last 16 events & 1.5215 & +0.0467 & $[+0.0396, +0.0540]$ \\
+Last 64 events & 1.4913 & +0.0165 & $[+0.0113, +0.0217]$ \\
+\midrule
+Additional seed (2211) & 1.4801 & +0.0053 & $[+0.0012, +0.0095]$ \\
+\bottomrule
+\end{tabular}
+\caption{Retrained Transformer ablations and a separate seed-sensitivity run. Positive differences indicate worse log loss. Intervals use 5,000 paired machine-bootstrap resamples and are conditional on the fitted models; they do not capture training randomness. Short-history runs also change training-target coverage.}
+\label{tab:transformer-ablations}
+\end{table}

@@ -1,0 +1,9 @@
+% Sources: results/transformer/{tuning_transformer,ablations_transformer_h128,comparison_transformer_h128}.csv.
+\subsection{Transformer}
+Table~\ref{tab:transformer-tuning} reports all four tuning configurations. The 128-unit, two-layer model had the lowest early-stop loss (1.4942) and was selected before comparing validation results. Its best checkpoint was epoch 32; training stopped at epoch 36. Temperature scaling fitted $T=1.055$, reducing validation loss slightly from 1.4760 to 1.4748.
+\input{tables/transformer_tuning}
+
+On the same validation cutoffs, the selected Transformer improved on LightGBM (1.5193) by 0.0445 log-loss units (paired 95\% CI $[0.0362,0.0527]$), but was worse than the selected GRU (1.4522) by 0.0227 ($[0.0158,0.0295]$). Thus the Transformer adds a distinct attention-based comparison but does not replace the GRU as the final predictive model. These are pipeline comparisons: deep models also receive more training targets and a different input representation than the classical model.
+
+\input{tables/transformer_ablations}
+Removing time gaps or sensors increased loss by 0.0108 and 0.0133, respectively, with paired intervals above zero (Table~\ref{tab:transformer-ablations}). Removing categorical context changed loss by only 0.0015, with an interval spanning zero. Restricting history to 16 or 64 events increased loss by 0.0467 or 0.0165. These runs also reduced training targets per epoch from 395,461 to 108,620 or 109,284 through chunk sampling, so the changes cannot be attributed solely to history length. Repeating the full model with seed 2211 increased loss by 0.0053; this is a sensitivity check, not a feature ablation or an estimate of training variance. The bootstrap intervals quantify variation across validation machines for fixed fitted models, not variation across training seeds.

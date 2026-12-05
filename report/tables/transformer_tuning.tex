@@ -1,0 +1,16 @@
+% Source: results/transformer/tuning_transformer.csv and runs/*/config.json.
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Configuration & Params & Best epoch & Early-stop & Val. raw & Val. calibrated \\
+\midrule
+128 units, 2 layers (selected) & 414k & 32 & 1.4942 & 1.4760 & 1.4748 \\
+64 units, 2 layers & 109k & 39 & 1.5213 & 1.5005 & 1.4998 \\
+128 units, 1 layer & 216k & 22 & 1.5262 & 1.5040 & 1.5038 \\
+128 units, LR $3\times10^{-4}$ & 414k & 39 & 1.5050 & 1.4919 & 1.4911 \\
+\bottomrule
+\end{tabular}
+\caption{Transformer tuning on the shared protocol. All configurations use four attention heads, dropout 0.2 and full prefixes; the default learning rate is $10^{-3}$. Selection uses early-stop loss, not validation loss. Validation covers 10,400 cutoffs from 1,300 machines.}
+\label{tab:transformer-tuning}
+\end{table}
