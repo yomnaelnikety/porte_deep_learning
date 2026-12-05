@@ -12,7 +12,7 @@ Builds on the shared data and evaluation protocol (`docs/shared_protocol.md`) wi
 | `tests/test_seq_data.py` | Leakage and alignment checks on a synthetic log. |
 | `scripts/deep_report_assets.py` | Builds the GRU tables and learning curve for the report. |
 | `report/sections/02b_gru.tex`, `04b_gru_results.tex` | Report text for the model and its results. |
-| `requirements-deep.txt` | PyTorch and pytest. |
+| `requirements.txt` | All classical/deep-model dependencies and pytest. |
 | `models/` | Includes the original final GRU checkpoint; other checkpoint availability is controlled by `models/.gitignore`. |
 
 Outputs go to `results/deep/`. That includes `experiments_gru.csv`, which uses the same columns as the classical experiment log, plus `tuning_gru.csv`, `ablations_gru.csv`, `selected_gru.json`, `selected_errors/` and one folder per run under `runs/`.
@@ -21,7 +21,7 @@ Outputs go to `results/deep/`. That includes `experiments_gru.csv`, which uses t
 
 ### Final model reproduction
 
-After the README environment setup (including `requirements-deep.txt`), run
+After the README environment setup (using `requirements.txt`), run
 `bash run_gru.sh` from the repository root. It runs all unit tests, exports
 predictions from the committed GRU checkpoint, validates 900 unique IDs and
 14 finite probability columns, compares with the recorded probabilities using
@@ -50,7 +50,7 @@ the main README:
 
 ```bash
 source .venv/bin/activate
-python -m pip install -r requirements.txt -r requirements-deep.txt
+python -m pip install -r requirements.txt
 python -m pip install -e .
 python -m pytest tests -q
 # Small pipeline check; use an unused smoke checkpoint directory.

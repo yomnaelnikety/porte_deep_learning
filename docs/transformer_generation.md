@@ -11,7 +11,7 @@ From the repository root, using Python 3.12:
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt -r requirements-deep.txt
+python -m pip install -r requirements.txt
 python -m pip install -e .
 python -m pytest tests -q
 python -m eventflow.train_transformer smoke --data ..

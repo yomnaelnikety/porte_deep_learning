@@ -223,7 +223,6 @@ OneDrive.
 Affected work:
   - pyproject.toml
   - requirements.txt
-  - requirements-deep.txt
   - README.md
   - src/eventflow/train_transformer.py
 What I did with it: I copied the project to a Desktop working location, set

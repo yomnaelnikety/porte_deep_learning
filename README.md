@@ -9,7 +9,7 @@ The deep-model workflow has been verified with Python 3.12. Run commands from th
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt -r requirements-deep.txt
+python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
@@ -114,8 +114,8 @@ Transformer remains the model used for the separate generation study; it need
 not be the winning predictive model.
 
 The original final GRU checkpoint is included at
-[`models/gru_h128_2layers.pt`](models/gru_h128_2layers.pt). After installing both
-`requirements.txt` and `requirements-deep.txt`, run from the repository root:
+[`models/gru_h128_2layers.pt`](models/gru_h128_2layers.pt). After installing
+`requirements.txt`, run from the repository root:
 
 ```bash
 bash run_gru.sh

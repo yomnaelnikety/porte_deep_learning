@@ -30,7 +30,7 @@ else
   require_file results/deep/selected_gru.json
 fi
 python -c 'import torch, eventflow.train_deep; print("torch", torch.__version__)' || {
-  echo 'Install requirements.txt and requirements-deep.txt in the active environment.' >&2
+  echo 'Install requirements.txt in the active environment.' >&2
   exit 1
 }
 mkdir -p results/reproduction models/reproduction
